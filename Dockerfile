@@ -1,22 +1,20 @@
-# cloudflare-os containerized for Coolify (self-hosted via workerd + wrangler dev)
-# Serves the Gadgets Workshop + Agent UI on port 8787.
-FROM node:22-bookworm-slim AS base
-ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
-RUN corepack enable && corepack prepare pnpm@11.21.0 --activate
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    git ca-certificates libstdc++6 libatomic1 \
-    && rm -rf /var/lib/apt/lists/*
+# cloudflare-os for Coolify (workerd/wrangler self-host)
+FROM node:22-bookworm-slim
+ENV PNPM_HOME=/pnpm \
+    PATH=/pnpm:$PATH \
+    HOST=0.0.0.0 \
+    PORT=8787 \
+    VITE_BACKEND_HOST=0.0.0.0:8787
+RUN corepack enable && corepack prepare pnpm@11.21.0 --activate \
+ && apt-get update && apt-get install -y --no-install-recommends git ca-certificates libstdc++6 libatomic1 \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-
-# Dependencies (frozen lockfile for reproducible installs)
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile --fetch-timeout 600000 --fetch-retries 5
-
-# Source + build artifacts needed to run
 COPY . .
-RUN pnpm --filter @gadgets/typed-storage build \
+RUN pnpm install --frozen-lockfile --fetch-timeout 600000 --fetch-retries 5 \
+ && pnpm --filter @gadgets/typed-storage build \
  && pnpm --filter @gadgets/workshop-frontend exec vite build
-
+COPY docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
 EXPOSE 8787
-ENV HOST=0.0.0.0 PORT=8787
-CMD ["node", "scripts/run-local.mjs", "--serve-frontend-assets"]
+CMD ["/docker-entrypoint.sh"]
