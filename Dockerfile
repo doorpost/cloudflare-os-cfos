@@ -8,15 +8,13 @@ RUN corepack enable && corepack prepare pnpm@11.21.0 --activate \
 WORKDIR /app
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY . .
-# IMPORTANT: do NOT set VITE_BACKEND_HOST at build time.
-# Vite bakes VITE_* into the browser bundle; 0.0.0.0 would break WebSocket RPC.
+# Build WITHOUT VITE_BACKEND_HOST so the browser bundle uses window.location.host (same-origin).
 RUN pnpm install --frozen-lockfile --fetch-timeout 600000 --fetch-retries 5 \
  && pnpm --filter @gadgets/typed-storage build \
  && pnpm --filter @gadgets/workshop-frontend exec vite build
 COPY docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 EXPOSE 8787
-# Runtime-only: wrangler listen address (not for the browser bundle)
-ENV HOST=0.0.0.0 \
-    PORT=8787
+# Runtime-only bind address for wrangler
+ENV HOST=0.0.0.0 PORT=8787
 CMD ["/docker-entrypoint.sh"]

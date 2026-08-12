@@ -1,14 +1,10 @@
 #!/bin/sh
 set -e
-# Runtime only. Do not export VITE_BACKEND_HOST here in a way that rebuilds the
-# frontend; the already-built assets must use window.location.host.
+# wrangler bind: allow Traefik to reach the dev server inside the container network.
 export HOST="${HOST:-0.0.0.0}"
 export PORT="${PORT:-8787}"
-# VITE_BACKEND_HOST is only consumed by run-dev-server to pick wrangler --port.
-# Using 127.0.0.1 here keeps the browser bundle untouched (already built).
-export VITE_BACKEND_HOST="127.0.0.1:${PORT}"
 
-# Inject --ip 0.0.0.0 so Traefik can reach wrangler inside the container network.
+# Inject --ip 0.0.0.0 so wrangler listens on all container interfaces.
 node - <<'JS'
 const fs = require('fs');
 const p = '/app/run-dev-server.js';
@@ -23,4 +19,6 @@ if (!s.includes('--ip')) {
 }
 JS
 
+# Do NOT set VITE_BACKEND_HOST: the frontend was built WITHOUT it, so
+# getBackendHost() falls back to window.location.host (same-origin, e.g. cfos.dev.beer).
 exec node scripts/run-local.mjs --serve-frontend-assets
