@@ -12,3 +12,4 @@ Mount the instance's persistent volume at `/var/lib/cfos`.
 
 The container runs Cloudflare OS locally on Wrangler and workerd. For an upgrade,
 update the two pins in `upstream.json` and verify the container before deploying.
+This installation runs the built-in Context, Scheduler and Web Search Gatekeepers.

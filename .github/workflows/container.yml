@@ -19,12 +19,13 @@ jobs:
           CF_ACCESS_ISS: https://example.cloudflareaccess.com
           PUBLIC_BASE_URL: https://cfos.example.com
         run: |
-          docker run -d --name cfos-smoke -p 127.0.0.1:8787:8787 \
-            -e CF_ACCESS_AUD -e CF_ACCESS_ISS -e PUBLIC_BASE_URL cfos-smoke
+          docker run -d --name cfos-smoke -p 127.0.0.1:8787:8787 --cpus 2 --memory 3g \
+            -e CF_ACCESS_AUD -e CF_ACCESS_ISS -e PUBLIC_BASE_URL -e VP_RUN_CONCURRENCY_LIMIT=2 cfos-smoke
           trap 'docker logs --tail 150 cfos-smoke' EXIT
           curl -fsS --retry 42 --retry-all-errors --retry-delay 5 --max-time 5 \
             http://127.0.0.1:8787/api/version > version.json
           jq -e --slurpfile upstream upstream.json '.version == $upstream[0].commit' version.json
+          docker exec cfos-smoke wget -qO- http://127.0.0.1:8787/api/version | cmp version.json -
           curl -fsS http://127.0.0.1:8787/ > homepage.html
           grep -q '/assets/' homepage.html
           status=$(curl -sS -o unauthorized.txt -w '%{http_code}' \
