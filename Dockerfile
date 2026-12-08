@@ -21,7 +21,11 @@ ENV WRANGLER_SEND_METRICS=false \
     CI=true
 RUN pnpm install --frozen-lockfile \
     && pnpm exec vp run --cache @gadgets/typed-storage#build \
+    && pnpm exec vp run --cache @gadgets/gatekeeper-context#build:app \
+    && pnpm exec vp run --cache @gadgets/gatekeeper-scheduler#build:app \
     && pnpm exec vp run --cache @gadgets/workshop-frontend#build:assets \
+    && test -s packages/gatekeeper-context/src/generated/app.txt \
+    && test -s packages/gatekeeper-scheduler/src/generated/app.txt \
     && test -s packages/workshop-frontend/dist/index.html
 
 ENV PORT=8787
